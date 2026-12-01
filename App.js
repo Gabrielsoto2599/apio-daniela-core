@@ -337,16 +337,17 @@ const procesarLoQueEscuche = async (audioUri) => {
     const contextoPersonalidad = vistaActual === 'bussnes' ? 'GERENTE_APIO' : 'NOVIA_POSESIVA';
     console.log(`📡 [SOTO NET]: Despachando transcripción al proxy bajo contexto: ${contextoPersonalidad}`);
     
-    // 🚀 SINCRO TOTAL: Enviamos 'texto' para que coincida exactamente con la lectura de server.cjs
-    const respuestaIA = await axios.post(`${BASE_URL}/api/chat`, {
+    // 🚀 SINCRO TOTAL: Enviamos 'texto' para que coincida exactamente con la lectura de Django
+    const respuestaIA = await axios.post(`${BASE_URL}/api/chat/`, {
       texto: textoEntendido.trim(), // <-- Clave unificada corregida
       contexto: contextoPersonalidad, 
       historial: [...messages, nuevoMensajeUsuario].slice(-6),
       user_id: 'gabriel_de_jesus'   
     }, {
       headers: { 'Content-Type': 'application/json' },
-      timeout: 25000
+      timeout: 60000
     });
+
 
     const dataIA = respuestaIA.data;
     const textoRespuesta = dataIA.respuestaDeDaniela || dataIA.respuesta || dataIA.text || "...";
@@ -448,14 +449,16 @@ const procesarLoQueEscuche = async (audioUri) => {
 
       setIsDanielaThinking(true);
 
-      const respuestaIA = await axios.post(`${BASE_URL}/api/chat`, {
+      const respuestaIA = await axios.post(`${BASE_URL}/api/chat/`, {
         remitente: 'Sistema', 
         texto: '[EVENTO_VISION: Daniela acaba de recibir una foto de Gabriel en tiempo real. Analízala y respóndele con amor]',
         fotoBase64: photo.base64,
         contexto: vistaActual === 'bussnes' ? 'GERENTE_APIO' : 'NOVIA_POSESIVA'
       }, {
-        headers: { 'Content-Type': 'application/json' }
+        headers: { 'Content-Type': 'application/json' },
+        timeout: 60000
       });
+
       
       const dataVision = respuestaIA.data;
       const respuestaTexto = dataVision.respuestaDeDaniela || dataVision.respuesta || "...";
@@ -502,7 +505,8 @@ const handleEnviarTextoDirecto = async (textoClaro, remitenteVivo) => {
     const operadorRealSaas = remitenteVivo || usuarioOperador || "Invitado Anonimo";
     console.log(`👤 [SOTO NET]: Mensaje firmado en el mostrador por el usuario real: [${operadorRealSaas}]`);
 
-    const respuesta = await axios.post(`${BASE_URL}/api/chat`, {
+    const respuesta = await axios.post(`${BASE_URL}/api/chat/`, {
+      texto: textoClaro.trim(), // Enviamos 'texto' (y dejamos 'message' por compatibilidad)
       message: textoClaro.trim(), 
       contexto: contextoPersonalidad,
       historial: [...messages, nuevoMensajeUsuario].slice(-6),
@@ -511,7 +515,7 @@ const handleEnviarTextoDirecto = async (textoClaro, remitenteVivo) => {
       user_id: operadorRealSaas
     }, {
       headers: { 'Content-Type': 'application/json' },
-      timeout: 25000 
+      timeout: 60000 
     });
     
     const data = respuesta.data;
@@ -524,6 +528,7 @@ const handleEnviarTextoDirecto = async (textoClaro, remitenteVivo) => {
         sender: 'model', 
         texto: textoRespuesta 
       }]);
+
 
       // Encapsulamiento de audio nativo intacto para resguardo de hardware
       try {
@@ -691,19 +696,21 @@ const handleEnviarTextoDirecto = async (textoClaro, remitenteVivo) => {
                 style={[styles.btnActionCall, { backgroundColor: '#25D366' }]}
                 onPress={async () => {
                   try {
-                    console.log("📞 [SOTO CALL]: Conectando canal seguro en Railway.");
+                    console.log("📞 [SOTO CALL]: Conectando canal seguro en Render Cloud.");
                     await detenerTono();
                     setEnLlamada(true);
                     
                     const contextoPersonalidad = vistaActual === 'bussnes' ? 'GERENTE_APIO' : 'NOVIA_POSESIVA';
+                    const promptLlamada = "SISTEMA: Gabriel contestó tu llamada. Inicia la conversación.";
                     
-                    const response = await axios.post(`${BASE_URL}/api/chat`, { 
+                    const response = await axios.post(`${BASE_URL}/api/chat/`, { 
                       contexto: contextoPersonalidad,
-                      message: "SISTEMA: Gabriel contestó tu llamada. Inicia la conversación.",
+                      texto: promptLlamada,
+                      message: promptLlamada,
                       user_id: usuarioOperador // 🚀 ALINEACIÓN DE RED: Le pasa el usuario logueado dinámico de la RAM a la llamada
                     }, {
                       headers: { 'Content-Type': 'application/json' },
-                      timeout: 20000
+                      timeout: 60000
                     });
                     
                     const dataCall = response.data;
@@ -722,6 +729,7 @@ const handleEnviarTextoDirecto = async (textoClaro, remitenteVivo) => {
               >
                 <MaterialCommunityIcons name="phone" size={32} color="white" />
               </TouchableOpacity>
+
 
               {/* 🚀 DESPIERTA IONICONS Y MATERIALICONS */}
               <View style={{ position: 'absolute', top: 20, flexDirection: 'row', gap: 20, opacity: 0.1 }}>
