@@ -32,16 +32,17 @@ class RecuerdoBaul(models.Model):
 class EstadoEmocional(models.Model):
     fase_hormonal = models.CharField(max_length=50, default="Folicular")
     dia_del_ciclo = models.IntegerField(default=1)
+    fecha_inicio_ciclo = models.DateField(default=timezone.now)
     modo_actual = models.CharField(max_length=50, default="NORMAL")
     nivel_irritacion = models.IntegerField(default=0)
     sesion_b2b_activa = models.BooleanField(default=False)
     usuario_operador = models.CharField(max_length=100, default="Invitado Anonimo", db_index=True)
 
-
     def procesar_impacto_emocional(self, valor_impacto):
         self.nivel_irritacion = min(max(self.nivel_irritacion + valor_impacto, 0), 10)
         self.save()
         return self.nivel_irritacion
+
 
     # 🛠️ DIRECTIVA GERENCIAL REPARADA PARA MULTIUSUARIOS
     def obtener_directiva_personalidad(self, contacto):
