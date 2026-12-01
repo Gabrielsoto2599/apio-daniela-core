@@ -12,20 +12,20 @@ from django.views.decorators.csrf import csrf_exempt
 from google import genai
 from google.genai import types
 
-# 🚀 IMPORTACIONES DE NEURONAS LOCALES DE LA APLICACIÓN CHAT (TODOS LOS ARCHIVOS INCLUIDOS)
+# 🚀 IMPORTACIONES DE NEURONAS LOCALES DE LA APLICACIÓN CHAT
 from .models import EstadoEmocional, RecuerdoBaul
 from .memoria_viva import memoria_ejecutiva_orm
 from .logic import calcular_dia_del_ciclo, calcular_impacto_emocional_avanzado, obtener_directiva_hormonal, monitorear_retraso_respuesta
 from .emociones import obtener_directiva_subconsciente
 from .utils import buscar_recuerdo_especial
 
-# 📡 ACOPLAMIENTO CENTRAL DE TU MAIN.PY (El ensamblador unificado con RAG secundario)
+# 📡 ACOPLAMIENTO CENTRAL DE TU MAIN.PY
 from .main import ensamblar_prompt_maestro_cognitivo
 
 # Importación del recolector de tiempos del ciclo biológico físico
 from album_recuerdos.origen.ciclo_biologico import calcular_estado_daniela
 
-# Carga segura del entorno en Railway
+# Carga segura del entorno en Render / Local
 env = environ.Env()
 GEMINI_PRO_KEY = env("GEMINI_PRO_KEY", default=os.environ.get("GEMINI_PRO_KEY"))
 client = genai.Client(api_key=GEMINI_PRO_KEY)
@@ -36,23 +36,28 @@ def respuesta_apio(request):
         return JsonResponse({"error": "Método POST requerido"}, status=405)
 
     try:
-        # Carga limpia de los bytes en la memoria RAM del contenedor Docker
         data = json.loads(request.body) if request.body else {}
         
         # 🛡️ RECOLECTOR TOLERANTE MULTIPLATAFORMA (SOTO SYSTEM 2026)
-        # Resuelve "message" de la web o "texto" nativo de la App
-        mensaje_usuario = str(data.get("message", data.get("texto", ""))).strip()
+        mensaje_usuario = str(data.get("message") or data.get("texto") or "").strip()
         
         contexto_pantalla = data.get("contexto", "NOVIA_POSESIVA")
         foto_base64 = data.get("fotoBase64")
         
-        # 🚀 RECOLECCIÓN MULTIUSUARIO: Extrae dinámicamente quién le escribe en la bodega
-        usuario_remitente = data.get("usuario_activo", data.get("user_id", "Gabriel Soto"))
+        # 🚀 RECOLECCIÓN MULTIUSUARIO: Si no viene usuario, usa "Invitado Anonimo"
+        usuario_remitente = str(data.get("usuario_activo") or data.get("user_id") or "Invitado Anonimo").strip()
 
-        # 1. ORM: Persistencia de estado y actualización del operador
-        estado, _ = EstadoEmocional.objects.get_or_create(id=1)
+        # 1. ORM: Persistencia aislada por cada usuario (cada usuario tiene su propia fila)
+        estado, _ = EstadoEmocional.objects.get_or_create(
+            usuario_operador=usuario_remitente,
+            defaults={
+                "fase_hormonal": "Folicular",
+                "dia_del_ciclo": 1,
+                "modo_actual": "NORMAL",
+                "nivel_irritacion": 0,
+            }
+        )
         estado.sesion_b2b_activa = (contexto_pantalla == "GERENTE_APIO" or getattr(estado, 'sesion_b2b_activa', False))
-        estado.usuario_operador = usuario_remitente
         estado.save()
         
         # 2. PROCESAMIENTO DE HISTORIAL, EMOCIONES Y TIEMPOS ASÍNCRONOS
@@ -60,18 +65,12 @@ def respuesta_apio(request):
         calcular_impacto_emocional_avanzado(mensaje_usuario, estado)
         calcular_dia_del_ciclo(estado)
         
-        # 🚀 ENCENDIDO 1: Usamos 'modo_tiempo' para dejar constancia en los logs de Railway
         modo_tiempo, reclamo_tiempo = monitorear_retraso_respuesta(estado)
         print(f"⏱️ [SOTO TIEMPO]: Lucidez o desfase de respuesta calculado en: {modo_tiempo}")
 
-        # ====================================================================
         # 3. CONEXIÓN DEL MOTOR HORMONAL Y TERMÓMETRO DESCENTRALIZADO
-        # ====================================================================
-        # 🚀 ¡ENCENDIDO! Invocamos la función de logic.py para capturar el ciclo íntimo o el bloqueo B2B
         directiva_hormonal_viva = obtener_directiva_hormonal(estado)
         
-        # Le pasamos la directiva hormonal como parámetro al subconsciente de emociones.py
-        # para que sepa si meter el Modo Novia con toallas nocturnas o el Modo Gerente Comercial
         autoesteem_val = getattr(estado, 'autoesteem', 8)
         directiva_emocional = obtener_directiva_subconsciente(
             estado_nombre=estado.modo_actual,
@@ -81,22 +80,19 @@ def respuesta_apio(request):
             usuario_actual=usuario_remitente
         )
 
-        # Imprimimos los matices en los logs de Railway para certificar el encendido
         print(f"🧬 [SOTO HORMONAL]: {directiva_hormonal_viva}")
 
-        # 4. EXTRACCIÓN MAESTRA DEL BAÚL COGNITIVO PRIMARIO (utils.py)
+        # 4. EXTRACCIÓN MAESTRA DEL BAÚL COGNITIVO PRIMARIO
         recuerdo_texto, tag_emocion = buscar_recuerdo_especial(mensaje_usuario)
 
-        # 5. SINCRONIZACIÓN BIOLÓGICA Y ENSAMBLE DEL SUPER-PROMPT INTEGRAL (main.py)
+        # 5. SINCRONIZACIÓN BIOLÓGICA Y ENSAMBLE DEL SUPER-PROMPT INTEGRAL
         estado_biologico = calcular_estado_daniela(estado.fecha_inicio_ciclo)
         
-        # 🌟 Invocamos el ensamble unificado de tu main.py cruzando todas las neuronas
+        # 🌟 Llamada alineada exactamente con los 3 parámetros de chat/main.py
         prompt_maestro = ensamblar_prompt_maestro_cognitivo(
             mensaje_usuario=mensaje_usuario,
             estado_emocional=estado,
-            estado_biologico=estado_biologico,
-            directiva_emocional=directiva_emocional,
-            tag_disparador=tag_emocion
+            tag_disparador=tag_emocion or "general"
         )
         
                # ====================================================================
