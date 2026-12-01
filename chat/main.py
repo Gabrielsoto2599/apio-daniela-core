@@ -28,11 +28,18 @@ def ensamblar_prompt_maestro_cognitivo(mensaje_usuario, estado_emocional, tag_di
     from .identidad import obtener_prompt_personalidad
 
     usuario_actual = getattr(estado_emocional, "usuario_operador", "Invitado Anonimo")
-
     directiva_hormonal_viva = obtener_directiva_hormonal(estado_emocional)
+
+    # 🛡️ Diccionario exacto que espera identidad.py en 'estado_biologico'
+    estado_biologico_dict = {
+        "dia_ciclo": getattr(estado_emocional, "dia_del_ciclo", 14),
+        "fase": getattr(estado_emocional, "fase_hormonal", "Estable"),
+        "humor_prompt": directiva_hormonal_viva,
+    }
+
     prompt_base_identidad = obtener_prompt_personalidad(
         sesion_b2b_activa=estado_emocional.sesion_b2b_activa,
-        estado_emocional=estado_emocional,
+        estado_biologico=estado_biologico_dict,
         directiva_hormonal=directiva_hormonal_viva,
         usuario_actual=usuario_actual
     )
@@ -51,3 +58,4 @@ def ensamblar_prompt_maestro_cognitivo(mensaje_usuario, estado_emocional, tag_di
     Daniela, reacciona y responde siguiendo tu rol activo, humor actual y el trato correspondiente a '{usuario_actual}':
     """
     return super_prompt
+
