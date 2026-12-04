@@ -102,7 +102,7 @@ server.on('upgrade', (request, socket, head) => {
 // ====================================================================
 // 🚀 ENDPOINT DE CHAT ORQUESTADO PURO (GEMINI + DJANGO SYNC)
 // ====================================================================
-app.post('/api/chat', async (req, res) => {
+app.post('/api/chat/', async (req, res) => {
     try {
         const messages = req.body.historial || req.body.messages || [];
         const ultimoMensaje = (messages.length > 0) 

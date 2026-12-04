@@ -498,7 +498,7 @@ const handleEnviarTextoDirecto = async (textoClaro, remitenteVivo) => {
   const contextoPersonalidad = vistaActual === 'bussnes' ? 'GERENTE_APIO' : 'NOVIA_POSESIVA';
 
   try {
-    console.log(`📡 [SOTO NET]: Transmitiendo payload por vía aérea segura hacia: ${BASE_URL}/api/chat`);
+    console.log(`📡 [SOTO NET]: Transmitiendo payload por vía aérea segura hacia: ${BASE_URL}/api/chat/`);
     
     // 🧠 LOGICA DE ACCESO SEGURO SANEADA (SOTO SYSTEM 2026)
     // Prioriza el remitente en vivo; si viene vacío usa el estado, y si no, viaja como Invitado Anónimo
