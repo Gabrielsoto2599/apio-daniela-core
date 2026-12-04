@@ -158,27 +158,41 @@ def respuesta_apio(request):
                     "menciona con total orgullo y tranquilidad que estás felizmente enamorada de tu único novio Gabriel Soto, "
                     "pero sin perder la amabilidad ni la decencia de una chama larense. No le des la confianza íntima que tienes con Rosmary."
                 )
-        # ====================================================================
-
-        # Inyecciones suplementarias al prompt final de Gemini 2.5 Flash
+         # Inyecciones suplementarias al prompt final de Gemini
         if recuerdo_texto:
             prompt_maestro += f"\n[RECUERDO RECUPERADO DEL BAÚL COGNITIVO PRIMARIO]: {recuerdo_texto}"
         if reclamo_tiempo:
             prompt_maestro += f"\n[ALERTA DE RECLUSIÓN DE TIEMPO]: {reclamo_tiempo}"
 
-        # 6. INFERENCIA DE ALTA VELOCIDAD CON LA API DE GOOGLE GEMINI 2.5 FLASH
-        modelo = "gemini-2.5-flash"
-        
+        # 6. INFERENCIA CON RESPALDO AUTOMÁTICO MULTI-MODELO (ANTI-503)
+        modelos_respaldo = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite"]
+        contenido_final = prompt_maestro
+
         if foto_base64:
             try:
-                # Decodificación limpia de bits binarios para análisis visual de productos
+                # Decodificación limpia de bits binarios para análisis visual
                 image_part = types.Part.from_bytes(data=base64.b64decode(foto_base64), mime_type="image/jpeg")
-                respuesta = client.models.generate_content(model=modelo, contents=[prompt_maestro, image_part])
+                contenido_final = [prompt_maestro, image_part]
             except Exception as b64_err:
                 print(f"⚠️ [SOTO RECOVERY]: Error decodificando imagen base64. Rebotando a texto puro: {b64_err}")
-                respuesta = client.models.generate_content(model=modelo, contents=prompt_maestro)
-        else:
-            respuesta = client.models.generate_content(model=modelo, contents=prompt_maestro)
+                contenido_final = prompt_maestro
+
+        respuesta = None
+        ultimo_error = None
+
+        for modelo in modelos_respaldo:
+            try:
+                respuesta = client.models.generate_content(model=modelo, contents=contenido_final)
+                if respuesta and getattr(respuesta, "text", None):
+                    print(f"✅ [SOTO IA]: Respuesta generada con éxito usando {modelo}")
+                    break
+            except Exception as model_err:
+                ultimo_error = model_err
+                print(f"⚠️ [SOTO FALLBACK]: Modelo {modelo} saturado o no disponible ({model_err}). Saltando al siguiente...")
+                continue
+
+        if not respuesta or not getattr(respuesta, "text", None):
+            raise Exception(f"Todos los modelos de respaldo estuvieron saturados. Último error: {ultimo_error}")
 
         # Retorno de éxito estructurado para tu front de escritorio y App móvil
         return JsonResponse({
@@ -189,7 +203,7 @@ def respuesta_apio(request):
         })
 
     except Exception as error:
-        # 🛡️ VOLCADO DE TRACKING SUPREMO: Imprime la línea exacta del fallo en los logs de Railway
+        # 🛡️ VOLCADO DE TRACKING SUPREMO: Imprime la línea exacta del fallo en consola
         traceback.print_exc()
         return JsonResponse({
             "success": False, 
